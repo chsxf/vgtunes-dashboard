@@ -59,8 +59,8 @@ final class JsonGenerator extends BaseRouteProvider
             return $album;
         }, $albums);
 
-        $sql = "SELECT * FROM `album_instances`";
-        $instances = $dbConn->get($sql, \PDO::FETCH_ASSOC);
+        $sql = "SELECT * FROM `album_instances` WHERE `album_id` NOT IN ({$removedAlbumMarks})";
+        $instances = $dbConn->get($sql, \PDO::FETCH_ASSOC, $removedAlbumIds);
         foreach ($instances as $instance) {
             $albums[$instance['album_id']]['instances'][$instance['platform']] = $instance['platform_id'];
         }
