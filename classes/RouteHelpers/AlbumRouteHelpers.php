@@ -46,7 +46,7 @@ trait AlbumRouteHelpers
     private const string CONTINUE_WITH_BULK_SELECTION = 'continue_with_bulk_selection';
     private const string PREVIOUS_SEARCHES = 'previous_searches';
 
-    private static function createInstanceEntry(DataValidator $validator, array $artists, AlbumDataStatus $status = AlbumDataStatus::new, PlatformAvailability $availability = PlatformAvailability::Available, array $overrides = [])
+    private static function createInstanceEntry(DataValidator $validator, ?array $artists, AlbumDataStatus $status = AlbumDataStatus::new, PlatformAvailability $availability = PlatformAvailability::Available, array $overrides = [])
     {
         return [
             self::PLATFORM_ID_FIELD => $overrides[self::PLATFORM_ID_FIELD] ?? $validator[self::PLATFORM_ID_FIELD],
