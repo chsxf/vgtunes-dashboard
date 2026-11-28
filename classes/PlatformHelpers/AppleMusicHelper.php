@@ -148,7 +148,7 @@ final class AppleMusicHelper extends AbstractPlatformHelper
             }
         }
 
-        $coverUrl = str_replace(['{w}', '{h}'], 1000, $albumDataContainer['attributes']['artwork']['url']);
+        $coverUrl = str_replace(['{w}', '{h}'], '1000', $albumDataContainer['attributes']['artwork']['url']);
         return new PlatformAlbum($albumDataContainer['attributes']['name'], $albumId, $artists, $coverUrl);
     }
 
