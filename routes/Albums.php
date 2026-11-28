@@ -101,7 +101,7 @@ final class Albums extends BaseRouteProvider implements IPaginationProvider
 
     public static function search(ICoreServiceProvider $coreServiceProvider, DatabaseConnectionInstance $dbConn, int $start, int $count, ?string $query = null, array $additionalWhereClauses = [], ?string $orderClause = null): array
     {
-        $sql = "SELECT `id`, `slug`, `title`
+        $sql = "SELECT `id`, `slug`, `title`, `status`
                     FROM `albums`";
         $values = [];
 

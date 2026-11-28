@@ -1,7 +1,7 @@
 <tr class="align-middle">
-	<td><img src="{{ album.cover_url}}" height="50"/></td>
+	<td><img src="{{ album.cover_url }}" height="50"/></td>
 	<th scope="row">{{ album.id }}</th>
-	<td>{{ album.title }}</td>
+	<td>{{ album.title }}{% if album.status == 'removed' %}<br/><small class="text-danger">(Removed)</small>{% endif %}</td>
 	<td>{{ album.artists|join(', ') }}</td>
 	<td>
 		{% for platform in album.platforms %}
@@ -13,5 +13,6 @@
 	<td>
 		<a href="/Album/show/{{ album.id }}" class="btn btn-sm btn-outline-success">View Details</a>
 		<a href="{{ frontend_base_url }}/albums/{{ album.slug }}/" class="btn btn-sm btn-outline-primary" target="_blank">View on Front-end</a>
+		<a href="/Album/remove/{{ album.id }}" class="btn btn-sm {% if album.status == 'removed' %}btn-outline-secondary disabled{% else %}btn-outline-danger{% endif %}" onclick="return confirm('Are you sure your want to remove this album?');"><i class="bi bi-trash3"></i></a>
 	</td>
 </tr>

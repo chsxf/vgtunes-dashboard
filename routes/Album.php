@@ -779,4 +779,24 @@ final class Album extends BaseRouteProvider
         $sessionService[self::SESS_BULK_SELECTION] = $bulkSessionData;
         return RequestResult::buildRedirectRequestResult();
     }
+
+    #[Route, RequiredRequestMethod(RequestMethod::GET)]
+    public function remove(array $params): RequestResult
+    {
+        $dbService = $this->serviceProvider->getDatabaseService();
+        $dbConn = $dbService->open();
+
+        $queryValidator = self::createQueryValidator($dbConn);
+        if (!$queryValidator->validate($params)) {
+            return RequestResult::buildStatusRequestResult(HttpStatusCodes::badRequest);
+        }
+
+        $sql = "UPDATE `albums` SET `status` = 'removed' WHERE `id` = ?";
+        if (!$dbConn->exec($sql, $queryValidator['0'])) {
+            return RequestResult::buildStatusRequestResult(HttpStatusCodes::internalServerError);
+        }
+
+        $redirectUrl = $_SERVER['HTTP_REFERER'] ?? '/Albums/list';
+        return RequestResult::buildRedirectRequestResult($redirectUrl);
+    }
 }

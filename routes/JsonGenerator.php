@@ -43,8 +43,15 @@ final class JsonGenerator extends BaseRouteProvider
         $sql = "SELECT * FROM `artists` ORDER BY `name` ASC";
         $artists = $dbConn->getIndexed($sql, 'id', \PDO::FETCH_ASSOC);
 
-        $sql = "SELECT * FROM `albums` ORDER BY `title` ASC";
-        $albums = $dbConn->getIndexed($sql, 'id', \PDO::FETCH_ASSOC);
+        $sql = "SELECT `id` FROM `albums` WHERE `status` = 'removed'";
+        $removedAlbumIds = $dbConn->getColumn($sql);
+        if (empty($removedAlbumIds)) {
+            $removedAlbumIds = [0];
+        }
+        $removedAlbumMarks = implode(',', array_pad([], count($removedAlbumIds), '?'));
+
+        $sql = "SELECT * FROM `albums` WHERE `id` NOT IN ({$removedAlbumMarks}) ORDER BY `title` ASC";
+        $albums = $dbConn->getIndexed($sql, 'id', \PDO::FETCH_ASSOC, $removedAlbumIds);
         $albums = array_map(function ($album) use ($artists) {
             $album['artists'] = [];
             $album['instances'] = [];
@@ -58,8 +65,8 @@ final class JsonGenerator extends BaseRouteProvider
             $albums[$instance['album_id']]['instances'][$instance['platform']] = $instance['platform_id'];
         }
 
-        $sql = "SELECT * FROM `album_artists` ORDER BY `artist_order` ASC";
-        $albumArtists = $dbConn->get($sql, \PDO::FETCH_ASSOC);
+        $sql = "SELECT * FROM `album_artists` WHERE `album_id` NOT IN ({$removedAlbumMarks}) ORDER BY `artist_order` ASC";
+        $albumArtists = $dbConn->get($sql, \PDO::FETCH_ASSOC, $removedAlbumIds);
         foreach ($albumArtists as $albumArtist) {
             $albums[$albumArtist['album_id']]['artists'][] = $artists[$albumArtist['artist_id']]['slug'];
         }

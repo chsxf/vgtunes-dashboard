@@ -188,3 +188,7 @@ CREATE TABLE `platform_helper_options` (
   `value` text COLLATE utf8mb4_general_ci,
   PRIMARY KEY (`platform`,`option`(8))
 );
+
+-- [VERSION: 23]
+
+ALTER TABLE `albums` ADD `status` ENUM('active','removed') NOT NULL DEFAULT 'active' AFTER `created_at`;
