@@ -669,19 +669,7 @@ final class Album extends BaseRouteProvider
                     }
                 }
 
-                $coverSizes = CoverProcessor::getProcessedCovers($sessionAlbumData[self::COVER_URL_FIELD]);
-                $outputPath = $this->serviceProvider->getConfigService()->getValue('covers.output_path');
-                $outputPath .= "/{$slug}";
-                if (mkdir($outputPath, 0770, true) === false) {
-                    throw new Exception('Unable to create the covers folder');
-                }
-                foreach ($coverSizes as $size => $coverImage) {
-                    $ext = is_int($size) ? 'webp' : 'jpg';
-                    $filePath = "{$outputPath}/cover_{$size}.{$ext}";
-                    if (file_put_contents($filePath, $coverImage) === false) {
-                        throw new Exception('Unable to write cover file');
-                    }
-                }
+                CoverProcessor::storeAlbumCovers($this->serviceProvider, $slug, $sessionAlbumData[self::COVER_URL_FIELD], false);
 
                 if (!empty($sessionService[self::SESS_BULK_SELECTION][self::BULK_SELECTION_DATA]) && is_array($sessionService[self::SESS_BULK_SELECTION][self::BULK_SELECTION_DATA])) {
                     $bulkData = $sessionService[self::SESS_BULK_SELECTION];
@@ -796,7 +784,52 @@ final class Album extends BaseRouteProvider
             return RequestResult::buildStatusRequestResult(HttpStatusCodes::internalServerError);
         }
 
-        $redirectUrl = $_SERVER['HTTP_REFERER'] ?? '/Albums/list';
-        return RequestResult::buildRedirectRequestResult($redirectUrl);
+        return RequestResult::buildRedirectRequestResult();
+    }
+
+    #[Route, RequiredRequestMethod(RequestMethod::GET)]
+    public function updateCover(array $params): RequestResult
+    {
+        $dbService = $this->serviceProvider->getDatabaseService();
+        $dbConn = $dbService->open();
+
+        $queryValidator = self::createQueryValidator($dbConn);
+        if (!$queryValidator->validate($params)) {
+            return RequestResult::buildStatusRequestResult(HttpStatusCodes::badRequest);
+        }
+
+        $albumId = $queryValidator['0'];
+        $sql = "SELECT `slug` FROM `albums` WHERE `id` = ?";
+        $slug = $dbConn->getValue($sql, $albumId);
+        if ($slug === false) {
+            return RequestResult::buildStatusRequestResult(HttpStatusCodes::internalServerError);
+        }
+
+        $sql = "SELECT `platform`, `platform_id` FROM `album_instances` WHERE `album_id` = ?";
+        $instances = $dbConn->getPairs($sql, $albumId);
+        if ($instances === false) {
+            return RequestResult::buildStatusRequestResult(HttpStatusCodes::internalServerError);
+        }
+
+        $preferedPlatformOrder = [Platform::deezer, Platform::appleMusic, Platform::spotify, Platform::tidal];
+        if (!empty($instances)) {
+            foreach ($preferedPlatformOrder as $platform) {
+                $platformId = $instances[$platform->value] ?? false;
+                if ($platformId === false) {
+                    continue;
+                }
+
+                try {
+                    $helper = PlatformHelperFactory::get($platform, $this->serviceProvider);
+                    $albumDetails = $helper->getAlbumDetails($platformId);
+                    CoverProcessor::storeAlbumCovers($this->serviceProvider, $slug, $albumDetails->cover_url, true);
+                    break;
+                } catch (Exception $e) {
+                    return RequestResult::buildStatusRequestResult(HttpStatusCodes::internalServerError);
+                }
+            }
+        }
+
+        return RequestResult::buildRedirectRequestResult();
     }
 }
